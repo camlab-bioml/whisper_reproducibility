@@ -1,4 +1,4 @@
-"""WHISPER training and FDR estimation (Supplementary Fig. 20)."""
+"""WHISPER training and FDR estimation (Supplementary Fig. 22)."""
 
 import warnings
 

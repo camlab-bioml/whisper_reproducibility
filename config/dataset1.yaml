@@ -27,6 +27,11 @@ methods:
   ppnsaf: data/dataset1/dia/ppnsaf.csv
   mist: data/dataset1/dia/mist.csv
 
+# SAINT scores of the pseudo-baits, one SAINT run per pseudo-bait (Sup. Fig. 15)
+pseudo_bait:
+  saintq: data/dataset1/dia/pseudo_bait_saintq.tsv.gz
+  saintexpress: data/dataset1/dia/pseudo_bait_saintexpress.tsv.gz
+
 # References (frozen; the copies used in the paper)
 references:
   go_large: data/dataset1/dia/gocc_reference.csv
@@ -38,7 +43,7 @@ fdr_bins_map_ids: false
 self_gene: {}
 all_methods_in_main: false
 
-# HPA localisation (Fig. 6d-e, Sup. Fig. 21)
+# HPA localisation (Fig. 6d-e, Sup. Fig. 23)
 hpa_path: data/dataset1/dia/hpa_subcellular_location.tsv
 hpa_bait: LMNA
 
@@ -54,4 +59,4 @@ go_aspects_dir: data/dataset1/dia/go_aspects
 # Outputs
 table_number: 1    # Supplementary Table
 results_dir: results/dataset1/dia
-steps: [benchmark, overlap, fdr_bins, label_quality, auc_range, per_bait, saint_intersection, go_aspects, gocc_sensitivity, fdr_bounds_methods, fdr_bounds_nulls, cross_validation, tuning_sweep, tuned_model, posneg_auc, label_diagnostics, supplementary_table, go_enrichment, hpa, go_tables]
+steps: [benchmark, overlap, fdr_bins, label_quality, auc_range, per_bait, saint_intersection, go_aspects, gocc_sensitivity, fdr_bounds_methods, fdr_bounds_nulls, pseudo_bait, cross_validation, tuning_sweep, tuned_model, posneg_auc, label_diagnostics, supplementary_table, go_enrichment, hpa, go_tables]

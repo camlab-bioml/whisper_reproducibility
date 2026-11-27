@@ -7,28 +7,29 @@ Dataset steps
 -------------
     feature_engineering   intensity matrix -> features.csv
     train_and_fdr         features -> FDR_BaitSpecific_Hierarchical.csv and the
-                          feature importances (Sup. 20); peptide and fragment
+                          feature importances (Sup. 22); peptide and fragment
                           level: also the protein aggregate
     benchmark             AUC bars and PR curves, every method (Fig. 2-3, Sup. 9-10)
     overlap               overlap with the references by depth (Fig. 4, Sup. 11)
-    fdr_bins              true positives and precision by FDR bin (Fig. 5, Sup. 14c)
+    fdr_bins              true positives and precision by FDR bin (Fig. 5, Sup. 16c)
     label_quality         weak labels against the references (Sup. 2)
     auc_range             AUC at depths 300-50 and paired differences (Sup. 3-4)
     per_bait              benchmark bait by bait (Sup. 5)
     saint_intersection    benchmark on the pairs both SAINT tools reported (Sup. 6)
     go_aspects            benchmark against GO:BP, GO:MF and all of GO (Sup. 7)
     gocc_sensitivity      GO:CC term-size cap, IEA and GO release (Sup. 8)
-    fdr_bounds_methods    lower and upper bounds on the FDP, every method (Sup. 12)
-    fdr_bounds_nulls      the same for WHISPER under three nulls (Sup. 13)
-    cross_validation      out-of-fold scores (Sup. 15)
-    tuning_sweep          54 random-forest configurations on the weak labels (Sup. 16)
-    tuned_model           WHISPER with the selected configuration, benchmarked (Sup. 16)
-    posneg_auc            AUC across weak-label counts (Sup. 18)
-    label_diagnostics     reference-free metrics across weak-label counts (Sup. 19)
+    fdr_bounds_methods    lower and upper bounds on the FDP, every method (Sup. 14)
+    fdr_bounds_nulls      the same for WHISPER under three nulls (Sup. 12)
+    pseudo_bait           pseudo-bait empirical FDR, dataset 1 (Sup. 13, 15)
+    cross_validation      out-of-fold scores (Sup. 17)
+    tuning_sweep          54 random-forest configurations on the weak labels (Sup. 18)
+    tuned_model           WHISPER with the selected configuration, benchmarked (Sup. 18)
+    posneg_auc            AUC across weak-label counts (Sup. 20)
+    label_diagnostics     reference-free metrics across weak-label counts (Sup. 21)
     level_benchmark       peptide / fragment level against SAINTq (Fig. 2d-e)
     go_enrichment         GO:CC enrichment and UpSet of 1% FDR preys (Fig. 6a-c);
                           needs internet
-    hpa                   HPA localisation of 1% FDR preys (Fig. 6d-e, Sup. 21)
+    hpa                   HPA localisation of 1% FDR preys (Fig. 6d-e, Sup. 23)
     supplementary_table   this dataset's Supplementary Table (1-10)
     go_tables             Supplementary Tables 11-15 (dataset 1)
     generate_gocc         regenerate the GO:CC reference
@@ -37,10 +38,9 @@ Dataset steps
 
 Cross-dataset steps (config/cross_dataset.yaml)
 ------------------------------------------------
-    fdr_bounds_summary    Sup. 12-13 across datasets
-    cv_per_fold           Sup. 15
-    tuning_compare        Sup. 16
-    transfer              Sup. 17
+    cv_per_fold           Sup. 17
+    tuning_compare        Sup. 18
+    transfer              Sup. 19
     variants_similarity   Sup. 1a
     int_spc               Sup. 1b
 """
@@ -129,7 +129,7 @@ def dataset_step(cfg, step):
                       index=False)
         importance.sort_values('importance', ascending=False).to_csv(
             out(cfg, 'feature_importance_model_based.csv'), index=False)
-        import matplotlib.pyplot as plt        # Sup. Fig. 20
+        import matplotlib.pyplot as plt        # Sup. Fig. 22
         plt.figure(figsize=(6, 4))
         plt.barh(importance['feature'], importance['importance'])
         plt.xlabel('Mean feature importance (bagged RF)')
@@ -178,6 +178,12 @@ def dataset_step(cfg, step):
     elif step == 'fdr_bounds_nulls':
         from src.fdr_bounds import run_nulls, unreachable_genes
         run_nulls(bounds_cfg(cfg), unreachable_genes(GAF_FILE, OBO_FILE, HPA_ALL))
+    elif step == 'pseudo_bait':
+        from src.pseudo_bait import run
+        c = bounds_cfg(cfg)
+        c.update(input_file=cfg['input_file'], baits=cfg['baits'],
+                 labelling_enzyme=cfg['labelling_enzyme'], pseudo_bait=cfg['pseudo_bait'])
+        run(c)
     elif step == 'cross_validation':
         from src.cross_validation import train_cv
         train_cv(out(cfg, 'features.csv'), cfg['initial_positives'],
@@ -254,11 +260,7 @@ def cross_step(cross, step):
     def ordered(keys):
         return [cfgs[k] for k in keys]
 
-    if step == 'fdr_bounds_summary':
-        from src.fdr_bounds_summary import run
-        run([(k, cfgs[k]['dataset'].replace(' (', '\n('), cfgs[k]['results_dir'])
-             for k in cross['benchmark_datasets']], os.path.join(out_dir, 'fdr_bounds_summary'))
-    elif step == 'cv_per_fold':
+    if step == 'cv_per_fold':
         from src.cross_validation import evaluate
         evaluate([(method_cfg(c), out(c, 'FDR_BaitSpecific_Hierarchical_CV.csv'))
                   for c in ordered(cross['benchmark_datasets'])],

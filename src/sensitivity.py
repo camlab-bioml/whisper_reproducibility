@@ -1,5 +1,5 @@
 """Sensitivity to the number of weak-label positives and negatives
-(Supplementary Figs. 18 and 19)."""
+(Supplementary Figs. 20 and 21)."""
 
 import io
 import os

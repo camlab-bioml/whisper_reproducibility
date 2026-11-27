@@ -39,6 +39,7 @@ STEP_OUTPUTS = {
     "gocc_sensitivity": [f"{R}/gocc_sensitivity/auc_gocc_sensitivity_one_row.pdf"],
     "fdr_bounds_methods": [f"{R}/fdr_bounds_contaminants_lumen/fdr_bounds_contaminants.csv"],
     "fdr_bounds_nulls": [f"{R}/fdr_bounds_nulls/fdr_bounds_nulls.csv"],
+    "pseudo_bait": [f"{R}/pseudo_bait/pseudo_bait_fdp.csv"],
     "cross_validation": [f"{R}/FDR_BaitSpecific_Hierarchical_CV.csv"],
     "tuning_sweep": [f"{R}/hyperparameter_tuning/hp_internal.csv"],
     "tuned_model": expand(f"{R}/bestconfig/auc_source_data_all_{{ref}}_all_methods.csv", ref=REFS),
@@ -71,7 +72,7 @@ rule feature_engineering:
     output: FEATURES
     shell: f"{RUN} feature_engineering"
 
-rule train_and_fdr:            # also Sup. Fig. 20
+rule train_and_fdr:            # also Sup. Fig. 22
     input: FEATURES
     output: TRAIN_OUTPUTS
     shell: f"{RUN} train_and_fdr"
@@ -91,7 +92,7 @@ rule overlap:                  # Fig. 4, Sup. Fig. 11
     output: STEP_OUTPUTS["overlap"]
     shell: f"{RUN} overlap"
 
-rule fdr_bins:                 # Fig. 5, Sup. Fig. 14c
+rule fdr_bins:                 # Fig. 5, Sup. Fig. 16c
     input: SCORES, CALL_FILES, REF_FILES
     output: STEP_OUTPUTS["fdr_bins"]
     shell: f"{RUN} fdr_bins"
@@ -136,37 +137,43 @@ rule label_quality:            # Sup. Fig. 2
     output: STEP_OUTPUTS["label_quality"]
     shell: f"{RUN} label_quality"
 
-rule fdr_bounds_methods:       # Sup. Fig. 12
+rule fdr_bounds_methods:       # Sup. Fig. 14
     input: SCORES, CALL_FILES, REF_FILES, HPA_ALL
     output: STEP_OUTPUTS["fdr_bounds_methods"]
     shell: f"{RUN} fdr_bounds_methods"
 
-rule fdr_bounds_nulls:         # Sup. Fig. 13
+rule fdr_bounds_nulls:         # Sup. Fig. 12
     input: FEATURES, REF_FILES, HPA_ALL
     output: STEP_OUTPUTS["fdr_bounds_nulls"]
     shell: f"{RUN} fdr_bounds_nulls"
 
-rule cross_validation:         # Sup. Fig. 15 (evaluated in cross_dataset.smk)
+rule pseudo_bait:              # Sup. Figs 13 and 15
+    input: FEATURES, SCORES, config["input_file"], CALL_FILES,
+           list(config.get("pseudo_bait", {}).values())
+    output: STEP_OUTPUTS["pseudo_bait"]
+    shell: f"{RUN} pseudo_bait"
+
+rule cross_validation:         # Sup. Fig. 17 (evaluated in cross_dataset.smk)
     input: FEATURES
     output: STEP_OUTPUTS["cross_validation"]
     shell: f"{RUN} cross_validation"
 
-rule tuning_sweep:             # Sup. Fig. 16
+rule tuning_sweep:             # Sup. Fig. 18
     input: FEATURES
     output: STEP_OUTPUTS["tuning_sweep"]
     shell: f"{RUN} tuning_sweep"
 
-rule tuned_model:              # Sup. Fig. 16
+rule tuned_model:              # Sup. Fig. 18
     input: FEATURES, STEP_OUTPUTS["tuning_sweep"], METHOD_FILES, REF_FILES
     output: STEP_OUTPUTS["tuned_model"]
     shell: f"{RUN} tuned_model"
 
-rule posneg_auc:               # Sup. Fig. 18
+rule posneg_auc:               # Sup. Fig. 20
     input: FEATURES, REF_FILES
     output: STEP_OUTPUTS["posneg_auc"]
     shell: f"{RUN} posneg_auc"
 
-rule label_diagnostics:        # Sup. Fig. 19
+rule label_diagnostics:        # Sup. Fig. 21
     input: FEATURES
     output: STEP_OUTPUTS["label_diagnostics"]
     shell: f"{RUN} label_diagnostics"
@@ -181,7 +188,7 @@ rule go_enrichment:            # Fig. 6a-c (needs internet)
     output: touch(STEP_OUTPUTS["go_enrichment"][0])
     shell: f"{RUN} go_enrichment"
 
-rule hpa:                      # Fig. 6d-e, Sup. Fig. 21
+rule hpa:                      # Fig. 6d-e, Sup. Fig. 23
     input: SCORES, CALL_FILES, config.get("hpa_path", [])
     output: STEP_OUTPUTS["hpa"]
     shell: f"{RUN} hpa"

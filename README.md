@@ -33,17 +33,17 @@ snakemake -s cross_dataset.smk --configfile config/cross_dataset.yaml --cores 4
 
 | Config | Dataset | Figures and tables |
 |---|---|---|
-| `dataset1.yaml` | Dataset 1, BioID, DIA, protein level | Fig. 2a, 3-6; Sup. Figs 2-13, 15-21; Sup. Tables 1, 11-15 |
+| `dataset1.yaml` | Dataset 1, BioID, DIA, protein level | Fig. 2a, 3-6; Sup. Figs 2-15, 17-23; Sup. Tables 1, 11-15 |
 | `dataset1_dda_int.yaml` | Dataset 1, DDA, intensity | Fig. 2b; Sup. Fig. 1; Sup. Table 2 |
 | `dataset1_dda_spc.yaml` | Dataset 1, DDA, spectral counts | Fig. 2c; Sup. Fig. 1; Sup. Table 3 |
 | `dataset1_peptide.yaml` | Dataset 1, DIA, peptide level | Fig. 2d; Sup. Fig. 1a; Sup. Table 4 |
 | `dataset1_fragment.yaml` | Dataset 1, DIA, fragment level | Fig. 2e; Sup. Fig. 1a; Sup. Table 5 |
-| `dataset2.yaml` | Dataset 2, BioID, DDA | Fig. 3-5; Sup. Figs 2-13, 15-20; Sup. Table 6 |
+| `dataset2.yaml` | Dataset 2, BioID, DDA | Fig. 3-5; Sup. Figs 2-12, 14, 17-22; Sup. Table 6 |
 | `dataset3.yaml` | Dataset 3, BioID, DIA (proteasome) | as dataset 2; Sup. Table 7 |
 | `dataset4.yaml` | Dataset 4, APEX, DDA (stress granules) | as dataset 2; Sup. Table 8 |
 | `dataset5.yaml` | Dataset 5, AP-MS, DIA | as dataset 2; Sup. Table 9 |
-| `mitoid.yaml` | MitoID, BioID of 17 GTPases | Sup. Fig. 14; Sup. Table 10 |
-| `cross_dataset.yaml` | datasets combined | Sup. Figs 1, 12-13 (summaries), 15, 16, 17 |
+| `mitoid.yaml` | MitoID, BioID of 17 GTPases | Sup. Fig. 16; Sup. Table 10 |
+| `cross_dataset.yaml` | datasets combined | Sup. Figs 1, 17, 18, 19 |
 
 The `steps` entry of each config lists the analyses run for that dataset. Single steps can be run directly (`python script.py --help` lists them):
 
@@ -58,12 +58,12 @@ python script.py --config config/dataset1.yaml --step benchmark
 | Step | Code | Figure / table |
 |---|---|---|
 | Feature engineering | `src/feature_engineering.py` | all |
-| Training and FDR | `src/train_and_fdr.py` | all; Sup. Fig. 20 (feature importance) |
+| Training and FDR | `src/train_and_fdr.py` | all; Sup. Fig. 22 (feature importance) |
 | AUC against every method | `src/benchmark.py` | Fig. 2-3, Sup. Figs 9-10 |
 | Overlap with the references | `src/overlap.py` | Fig. 4, Sup. Fig. 11 |
-| Calls in FDR bins | `src/fdr_bins.py` | Fig. 5, Sup. Fig. 14c |
+| Calls in FDR bins | `src/fdr_bins.py` | Fig. 5, Sup. Fig. 16c |
 | Peptide and fragment level | `src/level_benchmark.py` | Fig. 2d-e |
-| GO enrichment, HPA | `src/go_enrichment.py`, `src/hpa_annotation.py` | Fig. 6, Sup. Fig. 21, Sup. Tables 11-15 |
+| GO enrichment, HPA | `src/go_enrichment.py`, `src/hpa_annotation.py` | Fig. 6, Sup. Fig. 23, Sup. Tables 11-15 |
 | Variants and int/spc models | `src/variants_similarity.py`, `src/int_spc.py` | Sup. Fig. 1 |
 | Weak-label quality | `src/label_quality.py` | Sup. Fig. 2 |
 | Ranking depths | `src/auc_range.py` | Sup. Figs 3-4 |
@@ -71,11 +71,12 @@ python script.py --config config/dataset1.yaml --step benchmark
 | Pairs both SAINT tools scored | `src/saint_intersection.py` | Sup. Fig. 6 |
 | GO aspects | `src/go_aspects.py` | Sup. Fig. 7 |
 | GO:CC construction | `src/gocc_sensitivity.py` | Sup. Fig. 8 |
-| Bounds on the FDP | `src/fdr_bounds.py`, `src/fdr_bounds_summary.py` | Sup. Figs 12-13 |
-| Out-of-fold scoring | `src/cross_validation.py` | Sup. Fig. 15 |
-| Hyperparameter tuning | `src/tuning.py` | Sup. Fig. 16 |
-| Transfer across datasets | `src/transfer.py` | Sup. Fig. 17 |
-| Weak-label counts | `src/sensitivity.py` | Sup. Figs 18-19 |
+| Bounds on the FDP | `src/fdr_bounds.py` | Sup. Figs 12, 14 |
+| Pseudo-bait empirical FDR | `src/pseudo_bait.py`, `src/pseudo_bait_limma.R` | Sup. Figs 13, 15 |
+| Out-of-fold scoring | `src/cross_validation.py` | Sup. Fig. 17 |
+| Hyperparameter tuning | `src/tuning.py` | Sup. Fig. 18 |
+| Transfer across datasets | `src/transfer.py` | Sup. Fig. 19 |
+| Weak-label counts | `src/sensitivity.py` | Sup. Figs 20-21 |
 | Supplementary tables | `src/supplementary_tables.py` | Sup. Tables 1-15 |
 
 1. **Feature engineering**: eight features per bait-prey pair from the bait and control intensities (log fold change, signal-to-noise ratio, mean and median difference, replicate fold-change SD, bait CV, bait-to-control SD ratio, a positive fold-change flag) and the heuristic score, the mean of the four enrichment features after z-scoring within the bait. The bait's own protein and the labelling enzyme are scored but excluded from everything that shapes the result.
@@ -86,7 +87,7 @@ python script.py --config config/dataset1.yaml --step benchmark
 
 ## Inputs (`data/`)
 
-Each dataset folder holds the intensity matrix (`intensity.tsv`, or `.csv` for the fragment level), the outputs of the other methods (`saintq.tsv`, `saintexpress.txt`, `limma.tsv`, `comppass.csv`, `sfinx.csv`, `ppnsaf.csv`, `mist.csv`), the two references (`gocc_reference.csv`, `biogrid_reference.csv`) and the GO aspect references (`go_aspects/`). Shared inputs: `go_term_members_cache.json` (GO term members used for the GO references), `hpa_subcellular_location_all.tsv` (HPA, for the FDP lower bound) and `src/goa_human.gaf` / `src/go-basic.obo` (GO release 2024-09-08).
+Each dataset folder holds the intensity matrix (`intensity.tsv`, or `.csv` for the fragment level), the outputs of the other methods (`saintq.tsv`, `saintexpress.txt`, `limma.tsv`, `comppass.csv`, `sfinx.csv`, `ppnsaf.csv`, `mist.csv`), the two references (`gocc_reference.csv`, `biogrid_reference.csv`) and the GO aspect references (`go_aspects/`). Shared inputs: `go_term_members_cache.json` (GO term members used for the GO references), `hpa_subcellular_location_all.tsv` (HPA, for the FDP lower bound) and `src/goa_human.gaf` / `src/go-basic.obo` (GO release 2024-09-08). Dataset 1 also holds the SAINTq and SAINTexpress scores of the 20 pseudo-baits (`pseudo_bait_saintq.tsv.gz`, `pseudo_bait_saintexpress.tsv.gz`), each pseudo-bait scored in its own SAINT run with the five baits, against the other six control runs. The `pseudo_bait` step runs limma through `Rscript` and needs R with the limma package.
 
 The other methods are run outside this workflow and their outputs are included as inputs: SAINTq and SAINTexpress with their published binaries, limma in R (one-sided moderated t-test, Benjamini-Hochberg adjusted), CompPASS with cRomppass, SFINX with the sfinx R package, MiST with the Krogan lab's R package, and PP-NSAF following Sardiu et al. (2008).
 

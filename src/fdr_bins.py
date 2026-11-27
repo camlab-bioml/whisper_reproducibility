@@ -1,4 +1,4 @@
-"""True positives and precision in FDR bins (Fig. 5, Supplementary Fig. 14c)."""
+"""True positives and precision in FDR bins (Fig. 5, Supplementary Fig. 16c)."""
 
 import os
 

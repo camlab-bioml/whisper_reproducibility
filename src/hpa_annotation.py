@@ -1,4 +1,4 @@
-"""HPA localisation of high-confidence preys (Fig. 6d-e, Supplementary Fig. 21)."""
+"""HPA localisation of high-confidence preys (Fig. 6d-e, Supplementary Fig. 23)."""
 
 import os
 

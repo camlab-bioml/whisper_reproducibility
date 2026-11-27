@@ -1,4 +1,4 @@
-"""Transfer across datasets (Supplementary Fig. 17)."""
+"""Transfer across datasets (Supplementary Fig. 19)."""
 
 import os
 

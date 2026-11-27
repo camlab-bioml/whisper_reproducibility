@@ -1,4 +1,4 @@
-"""Hyperparameter tuning on the weak labels (Supplementary Fig. 16)."""
+"""Hyperparameter tuning on the weak labels (Supplementary Fig. 18)."""
 
 import itertools
 import os

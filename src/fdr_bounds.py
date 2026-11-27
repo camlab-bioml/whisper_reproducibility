@@ -1,4 +1,4 @@
-"""Bounds on the false discovery proportion (Supplementary Figs. 12 and 13)."""
+"""Bounds on the false discovery proportion (Supplementary Figs. 12 and 14)."""
 
 import os
 
@@ -7,7 +7,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
-from matplotlib.transforms import blended_transform_factory
+from scipy.cluster.hierarchy import fcluster, linkage
+from scipy.spatial.distance import squareform
 from sklearn.preprocessing import StandardScaler
 
 from src.benchmark import load_uniprot_to_gene, make_to_gene
@@ -42,21 +43,15 @@ NULLS = ['individual', 'grouped', 'permutation']
 NULL_TITLES = {'individual': 'WHISPER (individual)', 'grouped': 'WHISPER (grouped)',
                'permutation': 'WHISPER (label permutation)'}
 NULL_COLORS = {'individual': '#003f5c', 'grouped': '#8b1a1a', 'permutation': '#7b2d8e'}
-SCHEMES = {
-    'individual': {f: [f] for f in FEATURE_COLUMNS},
-    'grouped': {'enrichment': ['log_fold_change', 'snr'],
-                'sd_measures': ['replicate_fold_change_sd', 'bait_control_sd_ratio'],
-                'central_tendency': ['mean_diff', 'median_diff'],
-                'bait_cv': ['bait_cv'], 'zero_or_neg_fc': ['zero_or_neg_fc']},
-}
+SCHEMES = {'individual': {f: [f] for f in FEATURE_COLUMNS}}
+N_GROUPS = 3
+BINARY_FEATURES = ['zero_or_neg_fc']
 N_REPLICATES = 30
 N_LABEL_PERMUTATIONS = 30
 LABEL_PERM_SEED_BASE = 9000
 N_NEGATIVES = 200
 X_MAX = 0.1
 Y_ZERO = 4e-4
-X_LOG_MIN = 0.005
-X_LOG_TICKS = [0.005, 0.01, 0.02, 0.05, 0.1]
 
 
 # ---------------------------------------------------------------- lower-bound list
@@ -144,7 +139,7 @@ def _to_gene(cfg):
     return make_to_gene(load_uniprot_to_gene(cfg['gaf_file'])) if cfg.get('map_identifiers') else None
 
 
-# ---------------------------------------------------------------- Sup. Fig. 12
+# ---------------------------------------------------------------- Sup. Fig. 14
 
 def run_methods(cfg, lists):
     """cfg: scores, methods, references, results_dir, map_identifiers, gaf_file."""
@@ -181,14 +176,12 @@ def run_methods(cfg, lists):
         rows += _bound_rows(calls[method], listed, gold, 'method', method)
     res = pd.DataFrame(rows)
     res.to_csv(os.path.join(out_dir, 'fdr_bounds_contaminants.csv'), index=False)
-    for log in (False, True):
-        plot_bounds(res, 'method', [x for x in METHODS if x in set(res['method'])], COLORS,
-                    {x: x for x in METHODS}, cfg['dataset'],
-                    os.path.join(out_dir, f'fdr_bounds_contaminants{"_logy" if log else ""}.pdf'),
-                    log=log, hits=False)
+    plot_bounds(res, 'method', [x for x in METHODS if x in set(res['method'])], COLORS,
+                {x: x for x in METHODS}, cfg['dataset'],
+                os.path.join(out_dir, 'fdr_bounds_contaminants.pdf'), per_row=2)
 
 
-# ---------------------------------------------------------------- Sup. Fig. 13
+# ---------------------------------------------------------------- Sup. Fig. 12
 
 def _shuffle_scores(df, model, scaler, categories, seed_base=42):
     df = df[~df['is_inert']]
@@ -204,6 +197,19 @@ def _shuffle_scores(df, model, scaler, categories, seed_base=42):
                     decoy[col] = decoy[col].values[order]
             out.append(model.predict_proba(scaler.transform(decoy[FEATURE_COLUMNS].values))[:, 1])
     return np.concatenate(out)
+
+
+def correlation_groups(df, k=N_GROUPS):
+    d = df[~df['is_inert']]
+    cont = [f for f in FEATURE_COLUMNS if f not in BINARY_FEATURES]
+    dist = 1.0 - d[cont].corr(method='spearman').abs().to_numpy()
+    np.fill_diagonal(dist, 0.0)
+    labels = fcluster(linkage(squareform(dist, checks=False), method='average'),
+                      t=k, criterion='maxclust')
+    groups = {f'cluster_{g}': [f for f, l in zip(cont, labels) if l == g]
+              for g in sorted(set(labels))}
+    groups.update({f: [f] for f in BINARY_FEATURES})
+    return groups
 
 
 def _label_permutation_scores(df, train_baits, n_positives):
@@ -233,13 +239,20 @@ def _label_permutation_scores(df, train_baits, n_positives):
 def null_q(features_csv, initial_positives):
     scored, model, scaler, y = fit(pd.read_csv(features_csv), initial_positives, N_NEGATIVES,
                                    n_jobs=-1)
+    return fitted_null_q(scored, model, scaler, y, initial_positives)
+
+
+def fitted_null_q(scored, model, scaler, y, initial_positives, nulls=NULLS):
     elig = ~scored['is_inert'].to_numpy()
     probs = scored['predicted_probability'].to_numpy()
     strong = sorted(scored.loc[y != 0, 'Bait'].unique())
     out = scored[['Bait', 'Prey', 'predicted_probability']].copy()
-    for null in NULLS:
-        decoys = (_label_permutation_scores(scored, strong, initial_positives)
-                  if null == 'permutation' else _shuffle_scores(scored, model, scaler, SCHEMES[null]))
+    for null in nulls:
+        if null == 'permutation':
+            decoys = _label_permutation_scores(scored, strong, initial_positives)
+        else:
+            scheme = correlation_groups(scored) if null == 'grouped' else SCHEMES[null]
+            decoys = _shuffle_scores(scored, model, scaler, scheme)
         out[f'FDR_{null}'] = monotone_q(probs[elig], decoys, N_REPLICATES, probs)
     return out
 
@@ -250,7 +263,11 @@ def run_nulls(cfg, lists):
     os.makedirs(out_dir, exist_ok=True)
     q = null_q(cfg['features'], cfg['initial_positives'])
     q.to_csv(os.path.join(out_dir, 'whisper_null_q.csv'), index=False)
-    calls = q.copy()
+    dep = pd.read_csv(cfg['scores'], usecols=['Bait', 'Prey', 'FDR'])
+    calls = q.drop(columns='FDR_individual').merge(dep, on=['Bait', 'Prey'])
+    if len(calls) != len(q):
+        raise SystemExit('The q table does not match the deposited pairs.')
+    calls = calls.rename(columns={'FDR': 'FDR_individual'})
     to_gene = _to_gene(cfg)
     if to_gene:
         calls['Prey'] = calls['Prey'].astype(str).map(to_gene)
@@ -265,81 +282,64 @@ def run_nulls(cfg, lists):
                             'null', null)
     res = pd.DataFrame(rows)
     res.to_csv(os.path.join(out_dir, 'fdr_bounds_nulls.csv'), index=False)
-    for log in (False, True):
-        plot_bounds(res, 'null', NULLS, NULL_COLORS, NULL_TITLES, cfg['dataset'],
-                    os.path.join(out_dir, f'fdr_bounds_nulls{"_logy" if log else ""}.pdf'),
-                    log=log, hits=True)
+    plot_bounds(res, 'null', NULLS, NULL_COLORS, NULL_TITLES, cfg['dataset'],
+                os.path.join(out_dir, 'fdr_bounds_nulls.pdf'), per_row=len(NULLS))
 
 
 # ---------------------------------------------------------------- figures
 
-def _zero_floor(v, log):
-    return v.where(~(v <= 0), Y_ZERO) if log else v
-
-
-def _log_axes(ax, top):
+def _hits_vs_fdp(ax, r, col, hits_top):
+    floor = lambda v: v.where(~(v <= 0), Y_ZERO)
+    ax.plot(floor(r['lower']), r['calls'], color=col, linewidth=2)
+    for ref in REF_NAMES:
+        ax.plot(floor(r[f'upper_{ref}']), r['calls'], color=col, linewidth=2,
+                linestyle=REF_STYLES[ref])
     ax.set_xscale('log')
-    ax.set_xlim(X_LOG_MIN, top)
-    ax.set_xticks(X_LOG_TICKS)
-    ax.set_xticklabels([f'{t:g}' for t in X_LOG_TICKS])
-    ax.set_yscale('log')
-    ax.set_ylim(Y_ZERO / 1.6, 1)
-    ticks = [Y_ZERO, 1e-3, 1e-2, 1e-1, 1]
-    ax.set_yticks(ticks)
-    ax.set_yticklabels(['0', r'$10^{-3}$', r'$10^{-2}$', r'$10^{-1}$', r'$10^{0}$'])
+    ax.set_xlim(Y_ZERO / 1.6, 1)
+    ax.set_xticks([Y_ZERO, 1e-2, 1e-1, 1])
+    ax.set_xticklabels(['0', r'$10^{-2}$', r'$10^{-1}$', r'$10^{0}$'])
     ax.minorticks_off()
-    tr = blended_transform_factory(ax.transAxes, ax.transData)
-    mid = np.sqrt(Y_ZERO * 1e-3)
-    ax.plot([0, 0], [mid / 1.12, mid * 1.12], transform=tr, color='white', linewidth=3,
-            clip_on=False, zorder=5)
-    for y in (mid / 1.12, mid * 1.12):
-        ax.plot([-0.025, 0.025], [y / 1.08, y * 1.08], transform=tr, color='black',
-                linewidth=0.8, clip_on=False, zorder=6)
+    ax.set_ylim(0, hits_top)
+    ax.set_xlabel('Empirical FDR', fontsize=12)
+    ax.set_ylabel('Number of hits', fontsize=12)
 
 
-def plot_bounds(res, key, groups, colors, titles, dataset, out_pdf, log=False, hits=False):
+def plot_bounds(res, key, groups, colors, titles, dataset, out_pdf, per_row):
 
     res = res[res['nominal_q'] <= X_MAX + 1e-12]
-    ncol = len(groups) * (2 if hits else 1)
-    fig, axes = plt.subplots(1, ncol, figsize=((5.4 if hits else 2.7) * len(groups), 3.6),
-                             sharey=not hits, squeeze=False)
-    for i, g in enumerate(groups):
-        ax = axes[0][2 * i if hits else i]
+    methods = key == 'method'
+    nrows = (len(groups) + per_row - 1) // per_row
+    fig, grid = plt.subplots(nrows, 3 * per_row,
+                             figsize=(8.1 * per_row, 3.6 * nrows + (0.4 if methods else 0)),
+                             squeeze=False)
+    for k in range(len(groups), nrows * per_row):
+        for c in range(3):
+            grid[k // per_row][3 * (k % per_row) + c].set_visible(False)
+    hits_top = res['calls'].max() * 1.05
+    for k, g in enumerate(groups):
+        ax, hx, fx = (grid[k // per_row][3 * (k % per_row) + c] for c in range(3))
         r = res[res[key] == g]
         col = colors[g]
-        diag = np.linspace(X_LOG_MIN if log else 0, X_MAX, 200)
-        ax.plot(diag, diag, color='#8a8a85', linestyle=(0, (4, 3)), linewidth=1)
-        upper = _zero_floor(r[[f'upper_{ref}' for ref in REF_NAMES]].min(axis=1), log)
-        ax.fill_between(r['nominal_q'], _zero_floor(r['lower'], log), upper, color=col,
-                        alpha=0.10, linewidth=0)
-        ax.plot(r['nominal_q'], _zero_floor(r['lower'], log), color=col, linewidth=2)
+        ax.plot([0, X_MAX], [0, X_MAX], color='#8a8a85', linestyle=(0, (4, 3)), linewidth=1)
+        upper = r[[f'upper_{ref}' for ref in REF_NAMES]].min(axis=1)
+        ax.fill_between(r['nominal_q'], r['lower'], upper, color=col, alpha=0.10, linewidth=0)
+        ax.plot(r['nominal_q'], r['lower'], color=col, linewidth=2)
         for ref in REF_NAMES:
-            ax.plot(r['nominal_q'], _zero_floor(r[f'upper_{ref}'], log), color=col,
-                    linewidth=2, linestyle=REF_STYLES[ref])
-        ax.set_xlim(0, X_MAX)
-        ax.set_xticks([0, 0.05, 0.1])
-        if log:
-            _log_axes(ax, X_MAX)
-        else:
-            ax.set_ylim(0, 1)
-        ax.set_ylabel('Estimated FDP', fontsize=12)
-        panels = [ax]
-        if hits:
-            hx = axes[0][2 * i + 1]
-            hx.plot(r['nominal_q'], r['calls'], color=col, linewidth=2)
-            hx.set_xlim(0, X_MAX)
-            if log:
-                hx.set_xscale('log')
-                hx.set_xlim(X_LOG_MIN, X_MAX)
-                hx.set_xticks(X_LOG_TICKS)
-                hx.set_xticklabels([f'{t:g}' for t in X_LOG_TICKS])
-                hx.minorticks_off()
-            hx.set_ylim(0, res['calls'].max() * 1.05)
-            hx.set_ylabel('Number of hits', fontsize=12)
-            panels.append(hx)
-        for a in panels:
-            a.set_title(titles[g], fontsize=11, fontweight='normal', fontstyle='normal')
+            ax.plot(r['nominal_q'], r[f'upper_{ref}'], color=col, linewidth=2,
+                    linestyle=REF_STYLES[ref])
+        ax.set_ylim(0, 1)
+        ax.set_ylabel('Empirical FDR', fontsize=12)
+        hx.plot(r['nominal_q'], r['calls'], color=col, linewidth=2)
+        hx.set_ylim(0, hits_top)
+        hx.set_ylabel('Number of hits', fontsize=12)
+        for a in (ax, hx):
+            a.set_xlim(0, X_MAX)
+            if methods:
+                a.set_xticks([0, 0.05, 0.1])
             a.set_xlabel('Nominal FDR', fontsize=12)
+        _hits_vs_fdp(fx, r, col, hits_top)
+        for a in (ax, hx, fx):
+            a.set_title(titles[g], fontsize=11, fontweight='normal', fontstyle='normal')
             a.tick_params(labelsize=10.5)
             for side in ('top', 'right'):
                 a.spines[side].set_visible(False)
@@ -347,9 +347,9 @@ def plot_bounds(res, key, groups, colors, titles, dataset, out_pdf, log=False, h
                Line2D([], [], color='#555555', linewidth=2, label='Lower bound (lumen proteins)')]
     handles += [Line2D([], [], color='#555555', linewidth=2, linestyle=REF_STYLES[ref],
                        label=f'Upper bound ({ref})') for ref in REF_NAMES]
-    fig.legend(handles=handles, ncol=len(handles) if hits else 2, frameon=False, fontsize=9,
+    fig.legend(handles=handles, ncol=2 if methods else len(handles), frameon=False, fontsize=9,
                loc='lower center', bbox_to_anchor=(0.5, 0.0))
     fig.suptitle(dataset, fontsize=13, fontweight='normal', fontstyle='normal')
-    fig.tight_layout(rect=[0, 0.07 if hits else 0.13, 1, 1])
+    fig.tight_layout(rect=[0, 0.08 if methods else 0.07, 1, 1])
     fig.savefig(out_pdf, dpi=300)
     plt.close(fig)

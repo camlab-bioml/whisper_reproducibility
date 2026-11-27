@@ -1,4 +1,4 @@
-"""Out-of-fold scoring (Supplementary Fig. 15)."""
+"""Out-of-fold scoring (Supplementary Fig. 17)."""
 
 import os
 

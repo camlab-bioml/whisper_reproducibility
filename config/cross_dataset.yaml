@@ -15,10 +15,10 @@ datasets:
   dataset4: config/dataset4.yaml
   dataset5: config/dataset5.yaml
 
-# Sup. Figs 12-13 (summaries), 15 and 16, in display order
+# Sup. Figs 17 and 18, in display order
 benchmark_datasets: [dataset1, dataset2, dataset3, dataset4, dataset5]
 
-# Sup. Fig. 17
+# Sup. Fig. 19
 transfer:
   source: dataset1
   targets: [dataset2, dataset3, dataset4, dataset5]

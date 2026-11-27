@@ -22,33 +22,25 @@ def res(key, name):
 
 rule all:
     input:
-        f"{R}/fdr_bounds_summary/fdr_bounds_nulls_summary.csv",
         f"{R}/hyperparameter_comparison/cv_per_fold_summary.csv",
         f"{R}/hyperparameter_comparison/bestconfig_vs_vanilla.csv",
         f"{R}/transfer/transfer_summary.csv",
         f"{R}/variants_similarity/whisper_Variants_Similarity/average_spearman_across_baits.csv",
         f"{R}/int_plus_spc/int_spc_auc_source_data.csv"
 
-rule fdr_bounds_summary:       # Sup. Figs 12-13, every dataset at 1% and 5%
-    input:
-        [res(k, "fdr_bounds_contaminants_lumen/fdr_bounds_contaminants.csv") for k in BENCH],
-        [res(k, "fdr_bounds_nulls/fdr_bounds_nulls.csv") for k in BENCH]
-    output: f"{R}/fdr_bounds_summary/fdr_bounds_nulls_summary.csv"
-    shell: f"{RUN} fdr_bounds_summary"
-
-rule cv_per_fold:              # Sup. Fig. 15
+rule cv_per_fold:              # Sup. Fig. 17
     input: [res(k, "FDR_BaitSpecific_Hierarchical_CV.csv") for k in BENCH]
     output: f"{R}/hyperparameter_comparison/cv_per_fold_summary.csv"
     shell: f"{RUN} cv_per_fold"
 
-rule tuning_compare:           # Sup. Fig. 16
+rule tuning_compare:           # Sup. Fig. 18
     input:
         [res(k, "hyperparameter_tuning/hp_internal.csv") for k in BENCH],
         [res(k, "bestconfig/auc_source_data_all_go_large_all_methods.csv") for k in BENCH]
     output: f"{R}/hyperparameter_comparison/bestconfig_vs_vanilla.csv"
     shell: f"{RUN} tuning_compare"
 
-rule transfer:                 # Sup. Fig. 17
+rule transfer:                 # Sup. Fig. 19
     input:
         res(config["transfer"]["source"], "features.csv"),
         [res(k, "FDR_BaitSpecific_Hierarchical.csv") for k in config["transfer"]["targets"]]
