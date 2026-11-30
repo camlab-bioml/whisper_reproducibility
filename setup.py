@@ -12,7 +12,7 @@ setup(
         "pandas",
         "numpy",
         "scipy",
-        "scikit-learn",
+        "scikit-learn==1.5.2",
         "matplotlib",
         "seaborn",
         "pyyaml",
