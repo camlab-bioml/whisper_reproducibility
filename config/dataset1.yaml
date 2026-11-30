@@ -57,6 +57,5 @@ reference_generation:
 go_aspects_dir: data/dataset1/dia/go_aspects
 
 # Outputs
-table_number: 1    # Supplementary Table
 results_dir: results/dataset1/dia
-steps: [benchmark, overlap, fdr_bins, label_quality, auc_range, per_bait, saint_intersection, go_aspects, gocc_sensitivity, fdr_bounds_methods, fdr_bounds_nulls, pseudo_bait, cross_validation, tuning_sweep, tuned_model, posneg_auc, label_diagnostics, supplementary_table, go_enrichment, hpa, go_tables]
+steps: [benchmark, overlap, fdr_bins, label_quality, auc_range, per_bait, saint_intersection, go_aspects, gocc_sensitivity, fdr_bounds_methods, fdr_bounds_nulls, pseudo_bait, cross_validation, tuning_sweep, tuned_model, posneg_auc, label_diagnostics, go_enrichment, hpa]

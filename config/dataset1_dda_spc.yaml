@@ -43,6 +43,5 @@ reference_generation:
   bait_self_prey: {ACTB: [ACTB, 'ACTB;ACTG1']}
 
 # Outputs
-table_number: 3    # Supplementary Table
 results_dir: results/dataset1/dda_spc
-steps: [benchmark, supplementary_table]
+steps: [benchmark]

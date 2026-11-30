@@ -31,18 +31,18 @@ The analyses that combine datasets run afterwards, from the results of the datas
 snakemake -s cross_dataset.smk --configfile config/cross_dataset.yaml --cores 4
 ```
 
-| Config | Dataset | Figures and tables |
+| Config | Dataset | Figures |
 |---|---|---|
-| `dataset1.yaml` | Dataset 1, BioID, DIA, protein level | Fig. 2a, 3-6; Sup. Figs 2-15, 17-23; Sup. Tables 1, 11-15 |
-| `dataset1_dda_int.yaml` | Dataset 1, DDA, intensity | Fig. 2b; Sup. Fig. 1; Sup. Table 2 |
-| `dataset1_dda_spc.yaml` | Dataset 1, DDA, spectral counts | Fig. 2c; Sup. Fig. 1; Sup. Table 3 |
-| `dataset1_peptide.yaml` | Dataset 1, DIA, peptide level | Fig. 2d; Sup. Fig. 1a; Sup. Table 4 |
-| `dataset1_fragment.yaml` | Dataset 1, DIA, fragment level | Fig. 2e; Sup. Fig. 1a; Sup. Table 5 |
-| `dataset2.yaml` | Dataset 2, BioID, DDA | Fig. 3-5; Sup. Figs 2-12, 14, 17-22; Sup. Table 6 |
-| `dataset3.yaml` | Dataset 3, BioID, DIA (proteasome) | as dataset 2; Sup. Table 7 |
-| `dataset4.yaml` | Dataset 4, APEX, DDA (stress granules) | as dataset 2; Sup. Table 8 |
-| `dataset5.yaml` | Dataset 5, AP-MS, DIA | as dataset 2; Sup. Table 9 |
-| `mitoid.yaml` | MitoID, BioID of 17 GTPases | Sup. Fig. 16; Sup. Table 10 |
+| `dataset1.yaml` | Dataset 1, BioID, DIA, protein level | Fig. 2a, 3-6; Sup. Figs 2-15, 17-23 |
+| `dataset1_dda_int.yaml` | Dataset 1, DDA, intensity | Fig. 2b; Sup. Fig. 1 |
+| `dataset1_dda_spc.yaml` | Dataset 1, DDA, spectral counts | Fig. 2c; Sup. Fig. 1 |
+| `dataset1_peptide.yaml` | Dataset 1, DIA, peptide level | Fig. 2d; Sup. Fig. 1a |
+| `dataset1_fragment.yaml` | Dataset 1, DIA, fragment level | Fig. 2e; Sup. Fig. 1a |
+| `dataset2.yaml` | Dataset 2, BioID, DDA | Fig. 3-5; Sup. Figs 2-12, 14, 17-22 |
+| `dataset3.yaml` | Dataset 3, BioID, DIA (proteasome) | as dataset 2 |
+| `dataset4.yaml` | Dataset 4, APEX, DDA (stress granules) | as dataset 2 |
+| `dataset5.yaml` | Dataset 5, AP-MS, DIA | as dataset 2 |
+| `mitoid.yaml` | MitoID, BioID of 17 GTPases | Sup. Fig. 16 |
 | `cross_dataset.yaml` | datasets combined | Sup. Figs 1, 17, 18, 19 |
 
 The `steps` entry of each config lists the analyses run for that dataset. Single steps can be run directly (`python script.py --help` lists them):
@@ -63,7 +63,7 @@ python script.py --config config/dataset1.yaml --step benchmark
 | Overlap with the references | `src/overlap.py` | Fig. 4, Sup. Fig. 11 |
 | Calls in FDR bins | `src/fdr_bins.py` | Fig. 5, Sup. Fig. 16c |
 | Peptide and fragment level | `src/level_benchmark.py` | Fig. 2d-e |
-| GO enrichment, HPA | `src/go_enrichment.py`, `src/hpa_annotation.py` | Fig. 6, Sup. Fig. 23, Sup. Tables 11-15 |
+| GO enrichment, HPA | `src/go_enrichment.py`, `src/hpa_annotation.py` | Fig. 6, Sup. Fig. 23 |
 | Variants and int/spc models | `src/variants_similarity.py`, `src/int_spc.py` | Sup. Fig. 1 |
 | Weak-label quality | `src/label_quality.py` | Sup. Fig. 2 |
 | Ranking depths | `src/auc_range.py` | Sup. Figs 3-4 |
@@ -77,7 +77,6 @@ python script.py --config config/dataset1.yaml --step benchmark
 | Hyperparameter tuning | `src/tuning.py` | Sup. Fig. 18 |
 | Transfer across datasets | `src/transfer.py` | Sup. Fig. 19 |
 | Weak-label counts | `src/sensitivity.py` | Sup. Figs 20-21 |
-| Supplementary tables | `src/supplementary_tables.py` | Sup. Tables 1-15 |
 
 1. **Feature engineering**: eight features per bait-prey pair from the bait and control intensities (log fold change, signal-to-noise ratio, mean and median difference, replicate fold-change SD, bait CV, bait-to-control SD ratio, a positive fold-change flag) and the heuristic score, the mean of the four enrichment features after z-scoring within the bait. The bait's own protein and the labelling enzyme are scored but excluded from everything that shapes the result.
 2. **Scoring and FDR**: baits are clustered on the spread of their top heuristic scores; each bait in the larger cluster contributes its top-ranked pairs as weak positives and its bottom 200 as weak negatives. A bagged random forest scores every pair. The FDR compares real scores with decoys made by permuting each feature within each bait, 30 times, with a running minimum so it never increases with the score.
@@ -97,4 +96,4 @@ The references are the frozen copies used in the paper. They can be regenerated 
 
 ## Results (`results/`)
 
-`results/<dataset>/` holds the deposited WHISPER scores (`FDR_BaitSpecific_Hierarchical.csv`) and the source data and panels of every figure the dataset contributes to; `results/cross_dataset/` the analyses that combine datasets; `results/supplementary_tables/` the supplementary tables. Running the workflow regenerates them in place.
+`results/<dataset>/` holds the deposited WHISPER scores (`FDR_BaitSpecific_Hierarchical.csv`) and the source data and panels of every figure the dataset contributes to; `results/cross_dataset/` the analyses that combine datasets. Running the workflow regenerates them in place. `results/supplementary_tables/` holds the supplementary tables.

@@ -22,7 +22,6 @@ SCORES = f"{R}/{config.get('scores_file', 'FDR_BaitSpecific_Hierarchical.csv')}"
 FEATURES = f"{R}/features.csv"
 STEPS = config.get("steps", [])
 TAG = {"go_large": "go", "bg_large": "bg"}
-TABLES = "results/supplementary_tables"
 GO_RELEASE_2021 = "data/go_release_2021-01-01"
 HPA_ALL = "data/hpa_subcellular_location_all.tsv"
 RUN = f"python script.py --config {CONFIG_FILE} --step"
@@ -48,13 +47,10 @@ STEP_OUTPUTS = {
     "level_benchmark": expand(f"{R}/auc_source_data_{{ref}}_main_methods_{LEVEL}.csv", ref=REFS),
     "go_enrichment": [f"{R}/go_enrichment/.done"],
     "hpa": [f"{R}/hpa/{config.get('hpa_bait', '')}_HPA_category_composition_stacked_numbers.pdf"],
-    "supplementary_table": [f"{TABLES}/Supplementary Table {config.get('table_number', 0)}.xlsx"],
-    "go_tables": [f"{TABLES}/Supplementary Table {n}.xlsx" for n in range(11, 16)],
 }
 TRAIN_OUTPUTS = [SCORES, f"{R}/feature_importance_model_based.csv"]
 if LEVEL != "protein":
     TRAIN_OUTPUTS.append(f"{R}/{config['protein_scores_file']}")
-TABLE_SCORES = TRAIN_OUTPUTS[-1] if LEVEL != "protein" else SCORES
 
 
 rule all:
@@ -192,21 +188,6 @@ rule hpa:                      # Fig. 6d-e, Sup. Fig. 23
     input: SCORES, CALL_FILES, config.get("hpa_path", [])
     output: STEP_OUTPUTS["hpa"]
     shell: f"{RUN} hpa"
-
-
-# -------------------------------------------------------------------------
-# Supplementary tables
-# -------------------------------------------------------------------------
-
-rule supplementary_table:      # Sup. Tables 1-10
-    input: TABLE_SCORES, METHOD_FILES
-    output: STEP_OUTPUTS["supplementary_table"]
-    shell: f"{RUN} supplementary_table"
-
-rule go_tables:                # Sup. Tables 11-15
-    input: STEP_OUTPUTS["go_enrichment"]
-    output: STEP_OUTPUTS["go_tables"]
-    shell: f"{RUN} go_tables"
 
 
 # -------------------------------------------------------------------------

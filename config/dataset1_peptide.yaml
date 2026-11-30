@@ -28,6 +28,5 @@ references:
   bg_large: data/dataset1/dia_peptide/biogrid_reference.csv
 
 # Outputs
-table_number: 4    # Supplementary Table
 results_dir: results/dataset1/dia_peptide
-steps: [level_benchmark, supplementary_table]
+steps: [level_benchmark]

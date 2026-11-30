@@ -45,6 +45,5 @@ reference_generation:
   bait_self_prey: {RAC1: [RAC1, 'RAC1;RAC3;RAC2'], NRAS: [NRAS, 'NRAS;HRAS'], RHOA: [RHOA, 'RHOA;RHOC']}
 
 # Outputs
-table_number: 10    # Supplementary Table
 results_dir: results/mitoid
-steps: [benchmark, overlap, fdr_bins, supplementary_table]
+steps: [benchmark, overlap, fdr_bins]

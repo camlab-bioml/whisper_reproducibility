@@ -30,8 +30,6 @@ Dataset steps
     go_enrichment         GO:CC enrichment and UpSet of 1% FDR preys (Fig. 6a-c);
                           needs internet
     hpa                   HPA localisation of 1% FDR preys (Fig. 6d-e, Sup. 23)
-    supplementary_table   this dataset's Supplementary Table (1-10)
-    go_tables             Supplementary Tables 11-15 (dataset 1)
     generate_gocc         regenerate the GO:CC reference
     generate_biogrid      regenerate the BioGRID reference (needs BIOGRID_ACCESS_KEY)
     generate_go_aspects   regenerate the GO aspect references
@@ -56,7 +54,6 @@ OBO_FILE = 'src/go-basic.obo'
 TERM_CACHE = 'data/go_term_members_cache.json'
 HPA_ALL = 'data/hpa_subcellular_location_all.tsv'
 OLD_GO_RELEASE = 'data/go_release_2021-01-01'
-TABLES_DIR = 'results/supplementary_tables'
 REF_LABELS = {'go_large': 'GO:CC', 'bg_large': 'BioGRID'}
 
 
@@ -225,13 +222,6 @@ def dataset_step(cfg, step):
         run({'fdr_output': out(cfg, 'FDR_BaitSpecific_Hierarchical.csv'), 'limma': m['limma'],
              'saintq': m['saintq'], 'saintexpress': m['saintexpress'],
              'hpa_path': cfg['hpa_path'], 'hpa_bait': cfg['hpa_bait'], 'outdir': out(cfg, 'hpa')})
-    elif step == 'supplementary_table':
-        from src.supplementary_tables import build
-        build(cfg['table_number'], cfg, TABLES_DIR)
-    elif step == 'go_tables':
-        from src.supplementary_tables import GO_TABLES, build_go
-        for num in GO_TABLES:
-            build_go(num, out(cfg, 'go_enrichment/enrichment_tables'), TABLES_DIR)
     elif step == 'generate_gocc':
         from src.generate_gocc_ground_truth import generate_gocc_ground_truth
         r = cfg['reference_generation']

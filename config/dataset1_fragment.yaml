@@ -28,6 +28,5 @@ references:
   bg_large: data/dataset1/dia_fragment/biogrid_reference.csv
 
 # Outputs
-table_number: 5    # Supplementary Table
 results_dir: results/dataset1/dia_fragment
-steps: [level_benchmark, supplementary_table]
+steps: [level_benchmark]
